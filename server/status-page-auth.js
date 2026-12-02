@@ -217,6 +217,22 @@ async function loadAuthSettings(slug) {
 }
 
 /**
+ * Is the viewer of this request authenticated for the status page with this slug?
+ * Never throws, a failed lookup counts as not authenticated.
+ * @param {import("express").Request} request Request
+ * @param {string} slug Slug of the status page
+ * @returns {Promise<boolean>} True if authenticated
+ */
+async function isRequestAuthenticated(request, slug) {
+    try {
+        const settings = await loadAuthSettings(slug);
+        return !!settings && (await isViewerAuthenticated(request, settings));
+    } catch (_) {
+        return false;
+    }
+}
+
+/**
  * Wrap an apicache middleware so that authenticated viewers never read from or write to the cache.
  * Anonymous responses only contain public data, so they are cached as before.
  * It sets request.statusPageAuthenticated for the route handler.
@@ -226,14 +242,7 @@ async function loadAuthSettings(slug) {
  */
 function viewerAwareCache(cacheMiddleware, getSlug = (request) => request.params.slug || "default") {
     return async (request, response, next) => {
-        let authenticated = false;
-
-        try {
-            const settings = await loadAuthSettings(getSlug(request));
-            authenticated = !!settings && (await isViewerAuthenticated(request, settings));
-        } catch (_) {
-            authenticated = false;
-        }
+        const authenticated = await isRequestAuthenticated(request, getSlug(request));
 
         request.statusPageAuthenticated = authenticated;
 
@@ -257,5 +266,6 @@ module.exports = {
     hasForwardAuth,
     hasValidLoginToken,
     isViewerAuthenticated,
+    isRequestAuthenticated,
     viewerAwareCache,
 };

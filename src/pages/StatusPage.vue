@@ -1171,6 +1171,11 @@ export default {
             }
 
             if (window.preloadData) {
+                // The preloaded page was rendered without login-only groups. A forward / proxy auth viewer has no
+                // login token, but the proxy adds its header to this request, so ask the API again.
+                if (window.preloadData.hiddenGroupCount > 0) {
+                    return axios.get("/api/status-page/" + this.slug).catch(() => ({ data: window.preloadData }));
+                }
                 return new Promise((resolve) =>
                     resolve({
                         data: window.preloadData,

@@ -332,6 +332,7 @@ const { databaseSocketHandler } = require("./socket-handlers/database-socket-han
 const { remoteBrowserSocketHandler } = require("./socket-handlers/remote-browser-socket-handler");
 const TwoFA = require("./2fa");
 const StatusPage = require("./model/status_page");
+const { isRequestAuthenticated } = require("./status-page-auth");
 const {
     cloudflaredSocketHandler,
     autoStart: cloudflaredAutoStart,
@@ -460,7 +461,14 @@ let needSetup = false;
             log.debug("entry", "This is a status page domain");
 
             let slug = StatusPage.domainMappingList[hostname];
-            await StatusPage.handleStatusPageResponse(response, server.indexHTML, slug);
+
+            // Login-only groups are only rendered for authenticated viewers (forward / proxy auth or login token)
+            const authenticated = await isRequestAuthenticated(request, slug);
+            response.vary("Authorization");
+            if (authenticated) {
+                response.set("Cache-Control", "private, no-store");
+            }
+            await StatusPage.handleStatusPageResponse(response, server.indexHTML, slug, authenticated);
         } else if (uptimeKumaEntryPage && uptimeKumaEntryPage.startsWith("statusPage-")) {
             response.redirect("/status/" + uptimeKumaEntryPage.replace("statusPage-", ""));
         } else {
