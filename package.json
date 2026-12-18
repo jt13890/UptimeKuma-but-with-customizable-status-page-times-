@@ -140,7 +140,7 @@
         "radius": "~1.1.4",
         "redbean-node": "~0.3.3",
         "redis": "~5.9.0",
-        "semver": "~7.5.4",
+        "semver": "~7.8.6",
         "socket.io": "~4.8.3",
         "socket.io-client": "~4.8.3",
         "socks-proxy-agent": "~8.0.5",
